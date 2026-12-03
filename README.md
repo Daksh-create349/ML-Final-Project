@@ -8,7 +8,7 @@ Institution: ITM Skills University
 
 **Retain** is a Streamlit web application built on a pre-trained Scikit-Learn `LogisticRegression` pipeline (`StandardScaler` + `LogisticRegression`) to estimate the 30-day probability of a mobile app user uninstalling the application. Product teams can adjust the decision threshold in real time to tune alert sensitivity without retraining the model.
 
-Edit the five activity values or load an example to see the prediction update. Use the **Alert threshold** slider beside the result to change when a user is flagged. Expand **Compare alert thresholds** or **Model performance and data** for more detail.
+Edit the five activity values or load an example to see the prediction update. Use the **Alert threshold** slider in the sidebar to change when a user is flagged. Expand **Compare alert thresholds** or **Model performance and data** for more detail.
 
 ## Project Structure
 
@@ -23,6 +23,9 @@ ML Final Project/
 │   └── uninstalled.ipynb
 ├── Model/
 │   └── uninstall_model.pkl
+├── report/
+│   ├── Threshold_Justification.docx
+│   └── Threshold_Justification.pdf
 ├── app.py
 ├── requirements.txt
 ├── README.md
@@ -43,7 +46,7 @@ ML Final Project/
 
 Classification rule:
 - `probability >= threshold` -> **At Risk**
-- `probability < threshold` -> **Below alert threshold**
+- `probability < threshold` -> **Safe** (below the alert threshold)
 
 > **Note:** Model metrics reported in the dashboard come from the executed notebook (`data/uninstalled.ipynb`) on an 800-user synthetic dataset and do not establish real-world predictive performance.
 
@@ -62,8 +65,10 @@ python3 -m streamlit run app.py
 
 ## Streamlit Community Cloud Deployment
 
+App URL: [Retain on Streamlit Community Cloud](https://retain-uninstall-predictor.streamlit.app/)
+
 1. Push this repository to GitHub, ensuring `app.py`, `requirements.txt`, `.streamlit/config.toml`, `assets/style.css`, and `Model/uninstall_model.pkl` are committed.
 2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and click **New app**.
 3. Select your GitHub repository and branch.
 4. Set **Main file path** to `app.py`.
-5. Click **Deploy**.
+5. In **Advanced settings**, select Python 3.13 to match the runtime verified with the pinned dependencies, then click **Deploy**.

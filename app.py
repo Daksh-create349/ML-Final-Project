@@ -1,14 +1,16 @@
 from pathlib import Path
+import warnings
 
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.exceptions import InconsistentVersionWarning
 import streamlit as st
 
 st.set_page_config(
     page_title="Retain — Mobile App Uninstall Predictor",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="auto",
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -145,7 +147,9 @@ def find_model_path() -> Path | None:
 @st.cache_resource
 def load_model_bundle(model_path_str: str) -> dict:
     """Load and validate the saved Scikit-Learn pipeline bundle."""
-    bundle = joblib.load(Path(model_path_str))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", category=InconsistentVersionWarning)
+        bundle = joblib.load(Path(model_path_str))
     if not isinstance(bundle, dict):
         raise ValueError("Model file must contain a dictionary with model, threshold, and features.")
 
@@ -279,13 +283,15 @@ def render_inputs() -> dict:
 def render_prediction(probability: float, threshold: float) -> None:
     flagged = probability >= threshold
     tone = "flagged" if flagged else "clear"
-    status = "At risk" if flagged else "Below alert threshold"
-    st.html(f"""
-        <div class="result-body result-{tone}" aria-live="polite">
-            <div class="result-readout">
-                <strong class="probability">{probability:.2%}</strong>
-                <span class="status status-{tone}">{status}</span>
-            </div>
+    status = "At Risk" if flagged else "Safe"
+    with st.container(key=f"prediction_{tone}"):
+        score_col, label_col = st.columns([2, 1], gap="small", vertical_alignment="center")
+        score_col.metric("Uninstall probability", f"{probability:.2%}")
+        label_col.html(
+            f'<div class="result-status" role="status">'
+            f'<span class="status status-{tone}">{status}</span></div>'
+        )
+        st.html(f"""
             <div class="bar" aria-hidden="true">
                 <div class="bar-fill" style="width:{probability:.6%}"></div>
                 <div class="bar-marker" style="left:{threshold:.0%}"></div>
@@ -294,8 +300,27 @@ def render_prediction(probability: float, threshold: float) -> None:
                 <span><i class="legend-estimate"></i>Predicted risk</span>
                 <span><i class="legend-threshold"></i>Alert threshold · {threshold:.0%}</span>
             </div>
-        </div>
-    """)
+        """)
+
+
+def render_threshold_controls(recommended: float) -> float:
+    with st.sidebar, st.container(key="threshold_controls"):
+        threshold = st.slider(
+            "Alert threshold",
+            min_value=0, max_value=100, step=1, format="%d%%",
+            key="alert_threshold",
+            help="The app flags a user when the predicted probability reaches this threshold.",
+        ) / 100
+        st.html(
+            f'<p class="threshold-note">Recommended · {recommended:.0%}. '
+            'Lower values flag more users.</p>'
+        )
+        if threshold != recommended:
+            st.button(
+                f"Restore {recommended:.0%} threshold",
+                on_click=restore_recommended_threshold, args=(recommended,),
+            )
+    return threshold
 
 
 def render_comparison(probability: float, threshold: float) -> None:
@@ -376,7 +401,7 @@ def main() -> None:
     recommended = bundle["threshold"]
     features = bundle["features"]
     init_session_state(recommended)
-    threshold = st.session_state["alert_threshold"] / 100
+    threshold = render_threshold_controls(recommended)
     probability = None
 
     with st.container(key="workspace"):
@@ -403,22 +428,7 @@ def main() -> None:
 
             if probability is not None:
                 render_prediction(probability, threshold)
-            with st.container(key="threshold_controls"):
-                st.slider(
-                    "Alert threshold",
-                    min_value=0, max_value=100, step=1, format="%d%%",
-                    key="alert_threshold",
-                    help="A user is flagged when the predicted risk reaches this percentage.",
-                )
-                st.html(
-                    f'<p class="threshold-note">Recommended · {recommended:.0%}. '
-                    'Lower values flag more users.</p>'
-                )
-                if threshold != recommended:
-                    st.button(
-                        f"Restore {recommended:.0%} threshold",
-                        on_click=restore_recommended_threshold, args=(recommended,),
-                    )
+                st.caption("Use the sidebar to adjust the alert threshold.")
 
     with st.expander("Compare alert thresholds"):
         if probability is None:
