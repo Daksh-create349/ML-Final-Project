@@ -136,7 +136,12 @@ ML Final Project/
 │   └── uninstalled.ipynb           # Exploratory analysis, training, validation & test evaluation
 ├── Model/
 │   └── uninstall_model.pkl         # Pre-trained StandardScaler + LogisticRegression bundle
+├── Cell SS/                        # Executed Jupyter Notebook cell screenshots
 ├── report/
+│   ├── Final_Presentation.pdf
+│   ├── Final_Presentation.pptx
+│   ├── Final_Report.docx
+│   ├── Final_Report.pdf
 │   ├── Threshold_Justification.docx
 │   └── Threshold_Justification.pdf
 ├── app.py                          # Streamlit application entry point
